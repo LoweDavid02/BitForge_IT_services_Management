@@ -1,26 +1,29 @@
 // frontend/src/components/admin/TeamAccessContent.jsx
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Card from '../Card';
 import Badge from '../Badge';
 import { teamAPI, auditAPI } from '../../api/client';
 
 const TeamAccessContent = () => {
   // ── Data state ──────────────────────────────────────────────────────────
-  const [members, setMembers]     = useState([]);
+  const [members, setMembers] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
-  const [loading, setLoading]     = useState(true);
+  const [loading, setLoading] = useState(true);
 
   // ── Modal state ─────────────────────────────────────────────────────────
-  const [showAddModal, setShowAddModal]       = useState(false);
-  const [showEditModal, setShowEditModal]     = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
-  const [selectedMember, setSelectedMember]   = useState(null);
+  const [selectedMember, setSelectedMember] = useState(null);
 
   // ── Form state ───────────────────────────────────────────────────────────
-  const emptyForm = { name: '', role: '', department: 'Development', access_level: 'DEVELOPER', email: '', phone: '' };
-  const [addForm, setAddForm]   = useState(emptyForm);
+  const emptyForm = {
+    name: '', role: '', department: 'Development', access_level: 'DEVELOPER',
+    email: '', phone: '', image_url: '', portfolio_url: '', is_featured: false,
+  };
+  const [addForm, setAddForm] = useState(emptyForm);
   const [editForm, setEditForm] = useState(emptyForm);
-  const [saving, setSaving]     = useState(false);
+  const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -35,17 +38,17 @@ const TeamAccessContent = () => {
         setMembers(teamRes.data.data || []);
         setAuditLogs(auditRes.data.data || []);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   // ── Derived metrics from live data ───────────────────────────────────────
-  const total     = members.length;
-  const admins    = members.filter((m) => m.access_level === 'ADMIN').length;
-  const devs      = members.filter((m) => m.access_level === 'DEVELOPER').length;
-  const qa        = members.filter((m) => m.access_level === 'QA').length;
+  const total = members.length;
+  const admins = members.filter((m) => m.access_level === 'ADMIN').length;
+  const devs = members.filter((m) => m.access_level === 'DEVELOPER').length;
+  const qa = members.filter((m) => m.access_level === 'QA').length;
 
   // ── Handlers ─────────────────────────────────────────────────────────────
   const handleAdd = async () => {
@@ -64,12 +67,15 @@ const TeamAccessContent = () => {
   const handleEditOpen = (member) => {
     setSelectedMember(member);
     setEditForm({
-      name:         member.name,
-      role:         member.role,
-      department:   member.department,
+      name: member.name,
+      role: member.role,
+      department: member.department,
       access_level: member.access_level || 'DEVELOPER',
-      email:        member.email || '',
-      phone:        member.phone || '',
+      email: member.email || '',
+      phone: member.phone || '',
+      image_url: member.image_url || '',
+      portfolio_url: member.portfolio_url || '',
+      is_featured: member.is_featured || false,
     });
     setFormError('');
     setShowEditModal(true);
@@ -112,15 +118,79 @@ const TeamAccessContent = () => {
   // ── Helpers ───────────────────────────────────────────────────────────────
   const getAccessLevelColor = (level) => {
     switch (level) {
-      case 'ADMIN':     return 'bg-red-500/20 text-red-400 border-red-500/50';
+      case 'ADMIN': return 'bg-red-500/20 text-red-400 border-red-500/50';
       case 'DEVELOPER': return 'bg-blue-500/20 text-blue-400 border-blue-500/50';
-      case 'QA':        return 'bg-green-500/20 text-green-400 border-green-500/50';
-      default:          return 'bg-gray-500/20 text-gray-400 border-gray-500/50';
+      case 'QA': return 'bg-green-500/20 text-green-400 border-green-500/50';
+      default: return 'bg-gray-500/20 text-gray-400 border-gray-500/50';
     }
   };
 
+  // Convert uploaded image file to base64 and store in form.image_url
+  const handleImageUpload = (e, form, setForm) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setFormError('Image must be less than 2MB.');
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      setFormError('Please upload an image file (JPEG, PNG, etc.).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => setForm({ ...form, image_url: reader.result });
+    reader.readAsDataURL(file);
+  };
+
   const MemberForm = ({ form, setForm }) => (
-    <div className="space-y-4">
+    <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+      {/* Profile Photo */}
+      <div>
+        <label className="block text-sm text-text-muted mb-2">Profile Photo</label>
+        <div className="flex items-center gap-4">
+          {/* Preview */}
+          {form.image_url ? (
+            <div className="relative flex-shrink-0">
+              <img
+                src={form.image_url}
+                alt="Preview"
+                className="w-16 h-16 rounded-full object-cover border-2 border-accent-blue"
+              />
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, image_url: '' })}
+                className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center"
+              >
+                <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          ) : (
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-accent-blue to-purple-600 flex items-center justify-center flex-shrink-0">
+              <span className="text-sm font-bold text-white">
+                {form.name ? form.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() : '??'}
+              </span>
+            </div>
+          )}
+          <div className="flex-1">
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={(e) => handleImageUpload(e, form, setForm)}
+              className="block w-full text-sm text-text-muted
+                file:mr-3 file:py-2 file:px-4
+                file:rounded-lg file:border-0
+                file:text-sm file:font-medium
+                file:bg-accent-blue file:text-white
+                file:cursor-pointer hover:file:bg-accent-blue-deep"
+            />
+            <p className="text-xs text-text-muted mt-1">JPEG, PNG, WebP — max 2MB</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Name & Role */}
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm text-text-muted mb-2">Full Name *</label>
@@ -131,6 +201,8 @@ const TeamAccessContent = () => {
           <input type="text" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="input-field" placeholder="e.g. Lead Developer" />
         </div>
       </div>
+
+      {/* Department & Access Level */}
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm text-text-muted mb-2">Department</label>
@@ -150,6 +222,8 @@ const TeamAccessContent = () => {
           </select>
         </div>
       </div>
+
+      {/* Email & Phone */}
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm text-text-muted mb-2">Email</label>
@@ -159,6 +233,35 @@ const TeamAccessContent = () => {
           <label className="block text-sm text-text-muted mb-2">Phone</label>
           <input type="text" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="input-field" placeholder="+63 9XX XXX XXXX" />
         </div>
+      </div>
+
+      {/* Portfolio URL */}
+      <div>
+        <label className="block text-sm text-text-muted mb-2">Portfolio URL</label>
+        <input
+          type="url"
+          value={form.portfolio_url}
+          onChange={(e) => setForm({ ...form, portfolio_url: e.target.value })}
+          className="input-field"
+          placeholder="https://portfolio.example.com"
+        />
+      </div>
+
+      {/* Featured toggle */}
+      <div className="flex items-center justify-between p-3 bg-bg-card rounded-lg">
+        <div>
+          <p className="text-sm font-medium">Featured Member</p>
+          <p className="text-xs text-text-muted mt-0.5">Shows a Featured badge on the public Team page</p>
+        </div>
+        <label className="relative inline-flex items-center cursor-pointer">
+          <input
+            type="checkbox"
+            checked={form.is_featured}
+            onChange={(e) => setForm({ ...form, is_featured: e.target.checked })}
+            className="sr-only peer"
+          />
+          <div className="w-11 h-6 bg-bg-surface rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-accent-blue"></div>
+        </label>
       </div>
     </div>
   );
@@ -180,9 +283,9 @@ const TeamAccessContent = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {[
           { label: 'Total Employees', value: total, color: 'text-blue-400' },
-          { label: 'Admins',          value: admins, color: 'text-green-400' },
-          { label: 'Developers',      value: devs,   color: 'text-purple-400' },
-          { label: 'QA',              value: qa,     color: 'text-orange-400' },
+          { label: 'Admins', value: admins, color: 'text-green-400' },
+          { label: 'Developers', value: devs, color: 'text-purple-400' },
+          { label: 'QA', value: qa, color: 'text-orange-400' },
         ].map((m, i) => (
           <Card key={i} className="p-6">
             <p className="text-text-muted text-sm mb-1">{m.label}</p>
@@ -222,11 +325,19 @@ const TeamAccessContent = () => {
                 <tr key={member.id} className="border-b border-border-color hover:bg-bg-card transition-colors">
                   <td className="py-4 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-accent-blue to-purple-600 flex items-center justify-center flex-shrink-0">
-                        <span className="text-xs font-bold text-white">
-                          {member.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
-                        </span>
-                      </div>
+                      {member.image_url ? (
+                        <img
+                          src={member.image_url}
+                          alt={member.name}
+                          className="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-accent-blue/30"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-accent-blue to-purple-600 flex items-center justify-center flex-shrink-0">
+                          <span className="text-xs font-bold text-white">
+                            {member.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                          </span>
+                        </div>
+                      )}
                       <span className="font-medium">{member.name}</span>
                     </div>
                   </td>
