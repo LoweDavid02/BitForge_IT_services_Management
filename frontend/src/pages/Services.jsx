@@ -1,129 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import Badge from '../components/Badge';
 import AntiGravityBackground from '../components/AntiGravityBackground';
+import { servicesAPI } from '../api/client';
 
 const Services = () => {
   const [activeCategory, setActiveCategory] = useState('All');
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const categories = ['All', 'Development', 'Design', 'Infrastructure', 'Consulting'];
 
-  const services = [
-    {
-      category: 'Development',
-      title: 'Custom Web Development',
-      description: 'Bespoke web applications built with cutting-edge technologies tailored to your business needs.',
-      features: ['React/Vue/Angular', 'Node.js/Python/PHP Backend', 'RESTful APIs', 'Responsive Design'],
-      icon: '🌐',
-      pricing: 'Starting at $5,000',
-      timeline: '6-12 weeks',
-    },
-    {
-      category: 'Development',
-      title: 'Mobile App Development',
-      description: 'Native and cross-platform mobile applications for iOS and Android with seamless UX.',
-      features: ['React Native/Flutter', 'Native iOS & Android', 'Push Notifications', 'Offline Support'],
-      icon: '📱',
-      pricing: 'Starting at $8,000',
-      timeline: '8-16 weeks',
-    },
-    {
-      category: 'Development',
-      title: 'E-Commerce Solutions',
-      description: 'Complete online store development with payment integration and inventory management.',
-      features: ['Shopping Cart', 'Payment Gateway', 'Admin Dashboard', 'SEO Optimization'],
-      icon: '🛒',
-      pricing: 'Starting at $7,000',
-      timeline: '8-14 weeks',
-    },
-    {
-      category: 'Design',
-      title: 'UI/UX Design',
-      description: 'User-centered design that creates intuitive and engaging digital experiences.',
-      features: ['Wireframing', 'Interactive Prototypes', 'User Research', 'Usability Testing'],
-      icon: '🎨',
-      pricing: 'Starting at $3,000',
-      timeline: '4-8 weeks',
-    },
-    {
-      category: 'Design',
-      title: 'Brand Identity Design',
-      description: 'Complete brand identity including logo, color schemes, and design systems.',
-      features: ['Logo Design', 'Brand Guidelines', 'Marketing Materials', 'Style Guide'],
-      icon: '✨',
-      pricing: 'Starting at $2,500',
-      timeline: '3-6 weeks',
-    },
-    {
-      category: 'Infrastructure',
-      title: 'Cloud Migration & Setup',
-      description: 'Seamless migration to cloud platforms with optimized architecture and security.',
-      features: ['AWS/Azure/GCP', 'Docker/Kubernetes', 'Auto-scaling', '24/7 Monitoring'],
-      icon: '☁️',
-      pricing: 'Starting at $6,000',
-      timeline: '6-10 weeks',
-    },
-    {
-      category: 'Infrastructure',
-      title: 'DevOps & CI/CD',
-      description: 'Automated deployment pipelines and infrastructure as code for rapid delivery.',
-      features: ['Jenkins/GitLab CI', 'Infrastructure as Code', 'Automated Testing', 'Deployment Automation'],
-      icon: '⚙️',
-      pricing: 'Starting at $4,500',
-      timeline: '4-8 weeks',
-    },
-    {
-      category: 'Infrastructure',
-      title: 'Cybersecurity Solutions',
-      description: 'Enterprise-grade security infrastructure protecting your digital assets from threats.',
-      features: ['Penetration Testing', 'Security Audits', 'Firewall Configuration', 'Compliance'],
-      icon: '🔒',
-      pricing: 'Starting at $5,500',
-      timeline: '5-10 weeks',
-    },
-    {
-      category: 'Consulting',
-      title: 'IT Strategy Consulting',
-      description: 'Strategic technology guidance to align IT initiatives with business objectives.',
-      features: ['Technology Roadmap', 'Architecture Review', 'Vendor Selection', 'Risk Assessment'],
-      icon: '💼',
-      pricing: 'Starting at $3,500',
-      timeline: '3-6 weeks',
-    },
-    {
-      category: 'Consulting',
-      title: 'Digital Transformation',
-      description: 'End-to-end digital transformation strategy and implementation support.',
-      features: ['Process Automation', 'Legacy Modernization', 'Change Management', 'Training'],
-      icon: '🚀',
-      pricing: 'Starting at $10,000',
-      timeline: '12-24 weeks',
-    },
-    {
-      category: 'Development',
-      title: 'API Development & Integration',
-      description: 'Custom API development and third-party service integration for seamless connectivity.',
-      features: ['RESTful APIs', 'GraphQL', 'Microservices', 'Third-party Integration'],
-      icon: '🔌',
-      pricing: 'Starting at $4,000',
-      timeline: '4-8 weeks',
-    },
-    {
-      category: 'Consulting',
-      title: 'AI & Machine Learning',
-      description: 'Implement intelligent solutions with machine learning and AI technologies.',
-      features: ['Predictive Analytics', 'Natural Language Processing', 'Computer Vision', 'Model Training'],
-      icon: '🤖',
-      pricing: 'Starting at $12,000',
-      timeline: '12-20 weeks',
-    },
-  ];
+  useEffect(() => {
+    servicesAPI.list()
+      .then(({ data }) => setServices(data.data || []))
+      .catch(() => setServices([]))
+      .finally(() => setLoading(false));
+  }, []);
 
-  const filteredServices = activeCategory === 'All' 
-    ? services 
-    : services.filter(service => service.category === activeCategory);
+  const filteredServices = activeCategory === 'All'
+    ? services
+    : services.filter((s) => s.category === activeCategory);
 
   return (
     <AntiGravityBackground>
@@ -139,7 +38,7 @@ const Services = () => {
                 OUR SERVICES
               </h1>
               <p className="text-text-muted text-lg md:text-xl max-w-3xl mx-auto leading-relaxed">
-                Comprehensive IT solutions engineered for scale, performance, and security. 
+                Comprehensive IT solutions engineered for scale, performance, and security.
                 From concept to deployment, we forge digital excellence.
               </p>
             </div>
@@ -150,11 +49,10 @@ const Services = () => {
                 <button
                   key={category}
                   onClick={() => setActiveCategory(category)}
-                  className={`px-6 py-3 rounded-lg font-jetbrains text-xs uppercase tracking-wider transition-all ${
-                    activeCategory === category
-                      ? 'bg-accent-blue text-white shadow-blue-glow'
-                      : 'bg-bg-card text-text-muted hover:bg-accent-blue/20 hover:text-accent-blue'
-                  }`}
+                  className={`px-6 py-3 rounded-lg font-jetbrains text-xs uppercase tracking-wider transition-all ${activeCategory === category
+                    ? 'bg-accent-blue text-white shadow-blue-glow'
+                    : 'bg-bg-card text-text-muted hover:bg-accent-blue/20 hover:text-accent-blue'
+                    }`}
                 >
                   {category}
                 </button>
@@ -167,11 +65,17 @@ const Services = () => {
         <section className="pb-20 px-4">
           <div className="container mx-auto max-w-7xl">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredServices.map((service, index) => (
-                <Card key={index} hover className="p-8 flex flex-col">
+              {loading ? (
+                <div className="col-span-3 flex justify-center py-20">
+                  <div className="w-12 h-12 border-4 border-accent-blue border-t-transparent rounded-full animate-spin"></div>
+                </div>
+              ) : filteredServices.length === 0 ? (
+                <div className="col-span-3 text-center py-20 text-text-muted">No services available in this category.</div>
+              ) : filteredServices.map((service) => (
+                <Card key={service.id} hover className="p-8 flex flex-col">
                   {/* Icon and Badge */}
                   <div className="flex items-start justify-between mb-4">
-                    <div className="text-5xl">{service.icon}</div>
+                    <div className="text-5xl">{service.icon || '⚙️'}</div>
                     <Badge active>{service.category}</Badge>
                   </div>
 
@@ -184,31 +88,39 @@ const Services = () => {
                   </p>
 
                   {/* Features */}
-                  <div className="mb-6">
-                    <h4 className="font-semibold text-sm mb-3 text-accent-blue">KEY FEATURES:</h4>
-                    <ul className="space-y-2">
-                      {service.features.map((feature, idx) => (
-                        <li key={idx} className="text-sm text-text-muted flex items-start gap-2">
-                          <svg className="w-4 h-4 text-accent-blue mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                          </svg>
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  {service.features && service.features.length > 0 && (
+                    <div className="mb-6">
+                      <h4 className="font-semibold text-sm mb-3 text-accent-blue">KEY FEATURES:</h4>
+                      <ul className="space-y-2">
+                        {service.features.map((feature, idx) => (
+                          <li key={idx} className="text-sm text-text-muted flex items-start gap-2">
+                            <svg className="w-4 h-4 text-accent-blue mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                            {feature}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
                   {/* Pricing and Timeline */}
-                  <div className="border-t border-border-color pt-4 mb-6">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-xs font-jetbrains uppercase text-text-muted">Investment</span>
-                      <span className="text-sm font-semibold text-accent-blue">{service.pricing}</span>
+                  {(service.pricing || service.timeline) && (
+                    <div className="border-t border-border-color pt-4 mb-6">
+                      {service.pricing && (
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-xs font-jetbrains uppercase text-text-muted">Investment</span>
+                          <span className="text-sm font-semibold text-accent-blue">{service.pricing}</span>
+                        </div>
+                      )}
+                      {service.timeline && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-xs font-jetbrains uppercase text-text-muted">Timeline</span>
+                          <span className="text-sm font-semibold">{service.timeline}</span>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs font-jetbrains uppercase text-text-muted">Timeline</span>
-                      <span className="text-sm font-semibold">{service.timeline}</span>
-                    </div>
-                  </div>
+                  )}
 
                   {/* CTA Button */}
                   <Link to="/booking" className="w-full">

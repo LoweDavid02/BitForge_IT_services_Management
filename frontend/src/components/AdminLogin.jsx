@@ -34,7 +34,7 @@ const AdminLogin = ({ onLogin }) => {
         initials: data.user.initials || data.user.name.slice(0, 2).toUpperCase(),
         joinDate: data.user.join_date || '',
       }));
-      onLogin(true);
+      onLogin(true, data.user);
     } catch (err) {
       const msg = err.response?.data?.message || 'Invalid credentials. Please try again.';
       setError(msg);

@@ -14,6 +14,11 @@ const Booking = () => {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
 
+  // Calendar navigation state
+  const now = new Date();
+  const [calYear, setCalYear] = useState(now.getFullYear());
+  const [calMonth, setCalMonth] = useState(now.getMonth()); // 0-indexed
+
   const timeSlots = [
     '09:00 AM', '10:00 AM', '11:00 AM', '12:00 PM',
     '01:00 PM', '02:00 PM', '03:00 PM', '04:00 PM',
@@ -58,13 +63,24 @@ const Booking = () => {
     }
   };
 
-  // Generate calendar days for current month
+  // Calendar derived values — based on navigable calYear/calMonth state
   const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth(); // 0-indexed
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const startDayOfWeek = new Date(year, month, 1).getDay();
-  const monthLabel = today.toLocaleString('default', { month: 'long', year: 'numeric' });
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const startDayOfWeek = new Date(calYear, calMonth, 1).getDay();
+  const monthLabel = new Date(calYear, calMonth, 1)
+    .toLocaleString('default', { month: 'long', year: 'numeric' });
+
+  const prevMonth = () => {
+    if (calMonth === 0) { setCalYear(calYear - 1); setCalMonth(11); }
+    else setCalMonth(calMonth - 1);
+  };
+  const nextMonth = () => {
+    if (calMonth === 11) { setCalYear(calYear + 1); setCalMonth(0); }
+    else setCalMonth(calMonth + 1);
+  };
+  // Disable navigating to past months
+  const isCurrentOrFuture = calYear > today.getFullYear() ||
+    (calYear === today.getFullYear() && calMonth >= today.getMonth());
 
   const generateCalendarDays = () => {
     const days = [];
@@ -74,8 +90,8 @@ const Booking = () => {
   };
 
   const pad = (n) => String(n).padStart(2, '0');
-  const dateStr = (day) => `${year}-${pad(month + 1)}-${pad(day)}`;
-  const isPast = (day) => new Date(year, month, day) < new Date(today.toDateString());
+  const dateStr = (day) => `${calYear}-${pad(calMonth + 1)}-${pad(day)}`;
+  const isPast = (day) => new Date(calYear, calMonth, day) < new Date(today.toDateString());
 
   const steps = [
     { number: 1, title: 'Select Service' },
@@ -148,8 +164,8 @@ const Booking = () => {
                       <label
                         key={svc.id}
                         className={`block p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.service === svc.title
-                            ? 'border-accent-blue bg-accent-blue/10'
-                            : 'border-border-color hover:border-accent-blue/50'
+                          ? 'border-accent-blue bg-accent-blue/10'
+                          : 'border-border-color hover:border-accent-blue/50'
                           }`}
                       >
                         <input
@@ -188,7 +204,26 @@ const Booking = () => {
 
                 {/* Calendar */}
                 <div className="mb-8">
-                  <h3 className="font-syne font-bold text-xl mb-4">{monthLabel}</h3>
+                  <div className="flex items-center justify-between mb-4">
+                    <button
+                      onClick={prevMonth}
+                      disabled={!isCurrentOrFuture || (calYear === today.getFullYear() && calMonth === today.getMonth())}
+                      className="p-2 rounded-lg hover:bg-bg-card transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                      </svg>
+                    </button>
+                    <h3 className="font-syne font-bold text-xl">{monthLabel}</h3>
+                    <button
+                      onClick={nextMonth}
+                      className="p-2 rounded-lg hover:bg-bg-card transition-colors"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                  </div>
                   <div className="grid grid-cols-7 gap-2">
                     {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
                       <div key={d} className="text-center text-sm font-medium text-text-muted py-2">{d}</div>
@@ -199,9 +234,9 @@ const Booking = () => {
                         onClick={() => day && !isPast(day) && setFormData({ ...formData, date: dateStr(day) })}
                         disabled={!day || isPast(day)}
                         className={`aspect-square rounded-lg transition-all ${!day ? 'invisible' :
-                            isPast(day) ? 'bg-bg-card text-text-muted opacity-30 cursor-not-allowed' :
-                              formData.date === dateStr(day) ? 'bg-accent-blue text-white' :
-                                'bg-bg-card hover:bg-accent-blue/20 text-text-primary'
+                          isPast(day) ? 'bg-bg-card text-text-muted opacity-30 cursor-not-allowed' :
+                            formData.date === dateStr(day) ? 'bg-accent-blue text-white' :
+                              'bg-bg-card hover:bg-accent-blue/20 text-text-primary'
                           }`}
                       >
                         {day}
@@ -219,8 +254,8 @@ const Booking = () => {
                         key={index}
                         onClick={() => setFormData({ ...formData, time })}
                         className={`p-3 rounded-lg font-medium transition-all ${formData.time === time
-                            ? 'bg-accent-blue text-white'
-                            : 'bg-bg-card hover:bg-accent-blue/20 text-text-primary'
+                          ? 'bg-accent-blue text-white'
+                          : 'bg-bg-card hover:bg-accent-blue/20 text-text-primary'
                           }`}
                       >
                         {time}

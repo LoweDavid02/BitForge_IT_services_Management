@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authAPI } from '../api/client';
-import Card from '../components/Card';
-import Badge from '../components/Badge';
 import AdminLogin from '../components/AdminLogin';
 import AdminFeedback from './AdminFeedback';
 import AdminProfile from './AdminProfile';
@@ -13,6 +11,8 @@ import CalendarContent from '../components/admin/CalendarContent';
 import SettingsContent from '../components/admin/SettingsContent';
 import logo from '../assets/BitForgeIT.png';
 import TeamAccessContent from '../components/admin/TeamAccessContent';
+import ServicesAdminContent from '../components/admin/ServicesAdminContent';
+import PortfolioAdminContent from '../components/admin/PortfolioAdminContent';
 
 const Admin = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -76,10 +76,26 @@ const Admin = () => {
     };
   }, [showProfileDropdown]);
 
-  // Handle login
-  const handleLogin = (success) => {
+  // Handle login — receive user data directly from AdminLogin to avoid extra round-trip
+  const handleLogin = (success, userData) => {
     if (success) {
       setIsAuthenticated(true);
+      if (userData) {
+        const profile = {
+          name: userData.name,
+          email: userData.email,
+          role: userData.role,
+          phone: userData.phone || '',
+          department: userData.department || '',
+          location: userData.location || '',
+          bio: userData.bio || '',
+          avatar: userData.avatar || '',
+          initials: userData.initials || userData.name.slice(0, 2).toUpperCase(),
+          joinDate: userData.join_date || '',
+        };
+        setAdminProfile(profile);
+        localStorage.setItem('adminProfile', JSON.stringify(profile));
+      }
     }
   };
 
@@ -192,117 +208,25 @@ const Admin = () => {
         </svg>
       )
     },
-  ];
-
-  const metrics = [
     {
-      label: 'Total Employees',
-      value: '10',
+      name: 'Services',
       icon: (
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
         </svg>
-      ),
-      color: 'text-blue-400'
+      )
     },
     {
-      label: 'Admins',
-      value: '1',
+      name: 'Portfolio',
       icon: (
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>
-      ),
-      color: 'text-green-400'
-    },
-    {
-      label: 'Developers',
-      value: '3',
-      icon: (
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-        </svg>
-      ),
-      color: 'text-purple-400'
-    },
-    {
-      label: 'QA',
-      value: '2',
-      icon: (
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      ),
-      color: 'text-orange-400'
+      )
     },
   ];
 
-  const employees = [
-    {
-      name: 'Isacaar Manlulu',
-      role: 'Project Manager',
-      accessLevel: 'ADMIN',
-      lastModified: '2026-05-28',
-    },
-    {
-      name: 'Ceejay Santos',
-      role: 'Lead Developer',
-      accessLevel: 'DEVELOPER',
-      lastModified: '2026-05-27',
-    },
-    {
-      name: 'Lei Ann Judea Dico',
-      role: 'QA Lead',
-      accessLevel: 'QA',
-      lastModified: '2026-05-26',
-    },
-    {
-      name: 'Vincent Duriga',
-      role: 'Full Stack Developer',
-      accessLevel: 'DEVELOPER',
-      lastModified: '2026-05-25',
-    },
-  ];
-
-  const auditLogs = [
-    {
-      action: 'Access Level Changed',
-      user: 'Isacaar Manlulu',
-      details: 'Changed Ceejay Santos to DEVELOPER',
-      timestamp: '2026-05-28 14:32',
-    },
-    {
-      action: 'New User Added',
-      user: 'System',
-      details: 'Added Vincent Duriga as DEVELOPER',
-      timestamp: '2026-05-27 10:15',
-    },
-    {
-      action: 'Access Level Changed',
-      user: 'Isacaar Manlulu',
-      details: 'Changed Lei Ann Dico to QA LEAD',
-      timestamp: '2026-05-26 16:45',
-    },
-    {
-      action: 'Permission Updated',
-      user: 'Isacaar Manlulu',
-      details: 'Updated booking permissions for QA team',
-      timestamp: '2026-05-25 09:20',
-    },
-  ];
-
-  const getAccessLevelColor = (level) => {
-    switch (level) {
-      case 'ADMIN':
-        return 'bg-red-500/20 text-red-400 border-red-500/50';
-      case 'DEVELOPER':
-        return 'bg-blue-500/20 text-blue-400 border-blue-500/50';
-      case 'QA':
-        return 'bg-green-500/20 text-green-400 border-green-500/50';
-      default:
-        return 'bg-gray-500/20 text-gray-400 border-gray-500/50';
-    }
-  };
+  // menuItems defined above — no hardcoded team data needed (TeamAccessContent handles it)
 
   return (
     <div className="min-h-screen flex bg-bg-primary">
@@ -528,6 +452,10 @@ const Admin = () => {
           <AdminProfile />
         ) : activeMenu === 'Team Access' ? (
           <TeamAccessContent />
+        ) : activeMenu === 'Services' ? (
+          <ServicesAdminContent />
+        ) : activeMenu === 'Portfolio' ? (
+          <PortfolioAdminContent />
         ) : null}
       </main>
 

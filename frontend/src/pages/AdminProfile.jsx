@@ -11,6 +11,13 @@ const AdminProfile = () => {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(true);
 
+  // ── Change Password modal state ──────────────────────────────────────────
+  const [showPwModal, setShowPwModal] = useState(false);
+  const [pwForm, setPwForm] = useState({ current_password: '', password: '', password_confirmation: '' });
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState('');
+  const [pwSuccess, setPwSuccess] = useState(false);
+
   const [profileData, setProfileData] = useState({
     name: '', email: '', role: '', phone: '', department: '',
     location: '', bio: '', avatar: '', initials: '', join_date: '',
@@ -119,6 +126,31 @@ const AdminProfile = () => {
     setFormData(profileData);
     setIsEditing(false);
     setErrors({});
+  };
+
+  // ── Change Password ────────────────────────────────────────────────────────
+  const handleChangePassword = async () => {
+    if (!pwForm.current_password || !pwForm.password) {
+      setPwError('All fields are required.');
+      return;
+    }
+    if (pwForm.password !== pwForm.password_confirmation) {
+      setPwError('New passwords do not match.');
+      return;
+    }
+    if (pwForm.password.length < 8) {
+      setPwError('New password must be at least 8 characters.');
+      return;
+    }
+    setPwSaving(true); setPwError('');
+    try {
+      await authAPI.changePassword(pwForm);
+      setPwSuccess(true);
+      setPwForm({ current_password: '', password: '', password_confirmation: '' });
+      setTimeout(() => { setPwSuccess(false); setShowPwModal(false); }, 2000);
+    } catch (err) {
+      setPwError(err.response?.data?.message || 'Failed to change password.');
+    } finally { setPwSaving(false); }
   };
 
   if (loading) {
@@ -276,7 +308,10 @@ const AdminProfile = () => {
             <h3 className="font-syne font-bold text-xl">Account Security</h3>
           </div>
           <p className="text-text-muted text-sm mb-4">Manage your password and security settings</p>
-          <button className="text-accent-blue hover:text-accent-blue-glow transition-colors text-sm font-medium">
+          <button
+            onClick={() => { setPwForm({ current_password: '', password: '', password_confirmation: '' }); setPwError(''); setPwSuccess(false); setShowPwModal(true); }}
+            className="text-accent-blue hover:text-accent-blue-glow transition-colors text-sm font-medium"
+          >
             Change Password →
           </button>
         </Card>
@@ -296,6 +331,73 @@ const AdminProfile = () => {
           </button>
         </Card>
       </div>
+
+      {/* ── Change Password Modal ──────────────────────────────────────── */}
+      {showPwModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-bg-surface border border-border-color rounded-lg shadow-2xl max-w-md w-full p-6">
+            <h2 className="font-syne font-bold text-2xl mb-6">Change Password</h2>
+
+            {pwSuccess ? (
+              <div className="p-4 bg-green-500/10 border border-green-500/50 rounded-lg flex items-center gap-3 mb-4">
+                <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span className="text-green-400 font-medium">Password changed successfully!</span>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-jetbrains text-text-muted mb-2">CURRENT PASSWORD</label>
+                  <Input
+                    type="password"
+                    value={pwForm.current_password}
+                    onChange={(e) => setPwForm({ ...pwForm, current_password: e.target.value })}
+                    placeholder="Enter current password"
+                    autoComplete="current-password"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-jetbrains text-text-muted mb-2">NEW PASSWORD</label>
+                  <Input
+                    type="password"
+                    value={pwForm.password}
+                    onChange={(e) => setPwForm({ ...pwForm, password: e.target.value })}
+                    placeholder="Min. 8 characters"
+                    autoComplete="new-password"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-jetbrains text-text-muted mb-2">CONFIRM NEW PASSWORD</label>
+                  <Input
+                    type="password"
+                    value={pwForm.password_confirmation}
+                    onChange={(e) => setPwForm({ ...pwForm, password_confirmation: e.target.value })}
+                    placeholder="Repeat new password"
+                    autoComplete="new-password"
+                  />
+                </div>
+                {pwError && (
+                  <p className="text-red-400 text-sm">{pwError}</p>
+                )}
+              </div>
+            )}
+
+            <div className="flex gap-3 mt-6">
+              <Button onClick={() => setShowPwModal(false)} disabled={pwSaving} className="btn-secondary flex-1">
+                Cancel
+              </Button>
+              {!pwSuccess && (
+                <Button onClick={handleChangePassword} disabled={pwSaving} className="btn-primary flex-1">
+                  {pwSaving ? (
+                    <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2 inline-block"></div>Saving...</>
+                  ) : 'Update Password'}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
